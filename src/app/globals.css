@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@plugin "@tailwindcss/typography";
+
+/* ── Custom Fonts loaded via next/font in root layout ── */
+/* ── Tailwind v4 Theme ──────────────────────────────── */
+@theme {
+  /* Brand colors */
+  --color-primary: #243875;
+  --color-accent: #e20820;
+  --color-secondary: #f6f6f8;
+  --color-gold: #D4AF37;
+
+  /* Redesign brand colors */
+  --color-brand-blue-deep: #013399;
+  --color-brand-blue-bright: #0151F2;
+  --color-brand-dark: #212121;
+
+  /* Navy scale */
+  --color-navy-100: #e8eaf0;
+  --color-navy-800: #1a2a5a;
+  --color-navy-900: #0a1a3d;
+
+  /* Font Families */
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-public), system-ui, sans-serif;
+  --font-ibm: var(--font-ibm), sans-serif;
+  --font-source: var(--font-source-sans), sans-serif;
+  --font-news-body: var(--font-libre), Georgia, serif;
+  --font-news-source: var(--font-source-serif), Georgia, serif;
+  --font-inter: var(--font-inter), system-ui, sans-serif;
+  --font-libre: var(--font-libre), Georgia, serif;
+
+  /* Gradients */
+  --bg-gradient-brand: linear-gradient(to bottom, var(--color-brand-blue-deep), var(--color-brand-blue-bright));
+}
+
+/* ── Base Styles ────────────────────────────────────── */
+body {
+  font-family: 'Public Sans', system-ui, sans-serif;
+  color: #111827;
+  background: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Custom Scrollbar ───────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f6f6f8; }
+::-webkit-scrollbar-thumb { background: #243875; border-radius: 10px; }
+
+/* ── Animations ─────────────────────────────────────── */
+@keyframes ticker-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes scroll-left {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes modal-slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 50s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+.partner-scroll-container {
+  display: flex;
+  overflow: hidden;
+  user-select: none;
+}
+.partner-scroll-content {
+  display: flex;
+  animation: scroll-left 30s linear infinite;
+  will-change: transform;
+}
+
+
+.animate-modal-slide-up {
+  animation: modal-slide-up 0.3s ease-out;
+}
+
+/* Home Redesign Animations */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slow-zoom {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-fade-up {
+  animation: fade-up 1s ease-out forwards;
+}
+
+.animate-slow-zoom {
+  animation: slow-zoom 20s ease-in-out infinite;
+}
+
+.animate-ticker-slow {
+  display: flex;
+  width: max-content;
+  animation: ticker 60s linear infinite;
+}
+
+@layer utilities {
+  .font-serif {
+    font-family: var(--font-playfair), serif;
+  }
+
+  .font-sans {
+    font-family: var(--font-inter), var(--font-public), sans-serif;
+  }
+
+  .bg-dots {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.3) 1.5px, transparent 1.5px);
+    background-size: 24px 24px;
+  }
+}

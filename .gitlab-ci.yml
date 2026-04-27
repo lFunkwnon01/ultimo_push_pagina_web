@@ -1,0 +1,109 @@
+# =============================================================================
+#  CI/CD — BritCham Peru Website
+#
+#  Ramas activas:
+#    develop → entorno dev   (https://dev.bpcc.org.pe)
+#    main    → entorno prod  (https://bpcc.org.pe)
+#
+#  Autenticación AWS: OIDC (sin credenciales estáticas).
+#  El IAM role está restringido por rama en la trust policy de AWS.
+#
+#  El perfil de compilación (MINIMAL_MODE / MAINTENANCE_MODE) se lee
+#  automáticamente desde src/config/site.ts — solo editar ese archivo y pushear.
+# =============================================================================
+
+stages:
+  - build
+  - deploy
+
+variables:
+  AWS_DEFAULT_REGION: us-east-1
+
+# -----------------------------------------------------------------------------
+# BUILD — compila el proyecto y genera out/
+# -----------------------------------------------------------------------------
+build:
+  stage: build
+  image: node:20-alpine
+  cache:
+    key:
+      files:
+        - package-lock.json
+      prefix: "${CI_COMMIT_REF_SLUG}"
+    paths:
+      - node_modules/
+    policy: pull-push
+  script:
+    - npm ci --prefer-offline
+    - npm run build
+  artifacts:
+    paths:
+      - out/
+    expire_in: 1 hour
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# -----------------------------------------------------------------------------
+# DEPLOY — plantilla base reutilizada por dev y prod
+# -----------------------------------------------------------------------------
+.deploy_base:
+  stage: deploy
+  image:
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  dependencies:
+    - build
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: https://gitlab.com
+  script:
+    - |
+      CREDS=$(aws sts assume-role-with-web-identity \
+        --role-arn "$AWS_ROLE_ARN" \
+        --role-session-name "gitlab-deploy-${CI_ENVIRONMENT_SLUG}" \
+        --web-identity-token "$GITLAB_OIDC_TOKEN" \
+        --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' \
+        --output text)
+      export AWS_ACCESS_KEY_ID=$(echo $CREDS | awk '{print $1}')
+      export AWS_SECRET_ACCESS_KEY=$(echo $CREDS | awk '{print $2}')
+      export AWS_SESSION_TOKEN=$(echo $CREDS | awk '{print $3}')
+    - aws s3 sync out/ s3://$S3_WEBSITE_BUCKET --delete
+    - |
+      INVALIDATION_ID=$(aws cloudfront create-invalidation \
+        --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+        --paths "/*" \
+        --query 'Invalidation.Id' --output text)
+      aws cloudfront wait invalidation-completed \
+        --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+        --id "$INVALIDATION_ID"
+
+# -----------------------------------------------------------------------------
+# DEPLOY DEV — pushes a develop → https://dev.bpcc.org.pe
+# -----------------------------------------------------------------------------
+deploy-dev:
+  extends: .deploy_base
+  variables:
+    AWS_ROLE_ARN: arn:aws:iam::051457670139:role/bpcc-dev-gitlab-deploy
+    S3_WEBSITE_BUCKET: bpcc-dev-website-20260415230640785600000005
+    CLOUDFRONT_DISTRIBUTION_ID: E2886KLL9TVO9Z
+  environment:
+    name: dev
+    url: https://dev.bpcc.org.pe
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+# -----------------------------------------------------------------------------
+# DEPLOY PROD — pushes a main → https://bpcc.org.pe
+# -----------------------------------------------------------------------------
+deploy-prod:
+  extends: .deploy_base
+  variables:
+    AWS_ROLE_ARN: arn:aws:iam::051457670139:role/bpcc-prod-gitlab-deploy
+    S3_WEBSITE_BUCKET: bpcc-prod-website-20260404161857369300000002
+    CLOUDFRONT_DISTRIBUTION_ID: E2KGTHEBN8PRKN
+  environment:
+    name: production
+    url: https://bpcc.org.pe
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
